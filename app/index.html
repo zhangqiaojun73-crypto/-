@@ -1,0 +1,297 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>角色图自动生成工作台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="流程目录">
+        <button class="brand" id="pinSidebarBtn" title="点击固定或取消固定目录栏">
+          <div class="brand-mark">AI</div>
+          <div>
+            <strong>角色图工厂</strong>
+            <span id="pinHint">固定侧栏</span>
+          </div>
+        </button>
+
+        <nav class="steps" aria-label="生成步骤">
+          <button class="step active" data-step="parse">
+            <span>01</span>
+            <strong>文档解析</strong>
+          </button>
+          <button class="step" data-step="cover">
+            <span>02</span>
+            <strong>封面定脸</strong>
+          </button>
+          <button class="step" data-step="r7">
+            <span>03</span>
+            <strong>R7 批量图</strong>
+          </button>
+          <button class="step" data-step="sr">
+            <span>04</span>
+            <strong>SR/SSR 换脸</strong>
+          </button>
+          <button class="step" data-step="confirm">
+            <span>05</span>
+            <strong>确认导出</strong>
+          </button>
+        </nav>
+
+        <section class="api-settings" aria-label="API 接口设置">
+          <button class="settings-toggle" id="settingsToggle" type="button">
+            <span>API</span>
+            <strong>接口设置</strong>
+          </button>
+
+          <div class="settings-panel" id="settingsPanel">
+            <div class="setting-block">
+              <h3>文档解析 VLM</h3>
+              <label>
+                接口地址
+                <input id="vlmEndpoint" type="url" placeholder="https://api.example.com/v1/chat/completions" />
+              </label>
+              <label>
+                模型
+                <input id="vlmModel" type="text" list="vlmModelOptions" placeholder="Qwen/Qwen3-VL-32B-Instruct" />
+              </label>
+              <label>
+                API Key
+                <input id="vlmKey" type="password" placeholder="仅保存在本机浏览器" autocomplete="off" />
+              </label>
+              <label>
+                解析提示词
+                <textarea id="parsePrompt" rows="7" placeholder="用于把需求文档解析成结构化 JSON"></textarea>
+              </label>
+            </div>
+
+            <div class="setting-block">
+              <h3>封面生图</h3>
+              <label>
+                接口地址
+                <input id="coverEndpoint" type="url" placeholder="https://api.example.com/v1/images/generations" />
+              </label>
+              <label>
+                模型
+                <input id="coverModel" type="text" list="coverModelOptions" placeholder="agnes-image-2.1-flash" />
+              </label>
+              <label>
+                API Key
+                <input id="coverKey" type="password" placeholder="封面生图接口密钥" autocomplete="off" />
+              </label>
+            </div>
+
+            <div class="setting-block">
+              <h3>R 场景生图</h3>
+              <label>
+                接口地址
+                <input id="imageEndpoint" type="url" placeholder="https://api.example.com/v1/images/generations" />
+              </label>
+              <label>
+                模型
+                <input id="imageModel" type="text" list="imageModelOptions" placeholder="Kwai-Kolors/Kolors" />
+              </label>
+              <label>
+                API Key
+                <input id="imageKey" type="password" placeholder="可与 VLM 共用或单独设置" autocomplete="off" />
+              </label>
+            </div>
+
+            <div class="setting-block">
+              <h3>SR/SSR 换脸</h3>
+              <label>
+                接口地址
+                <input id="faceEndpoint" type="url" placeholder="https://api.example.com/v1/face-swap" />
+              </label>
+              <label>
+                模型/工作流
+                <input id="faceModel" type="text" list="faceModelOptions" placeholder="Qwen/Qwen-Image-Edit-2509" />
+              </label>
+              <label>
+                API Key
+                <input id="faceKey" type="password" placeholder="换脸接口密钥" autocomplete="off" />
+              </label>
+            </div>
+
+            <div class="settings-actions">
+              <button class="primary-button compact" id="saveApiBtn" type="button">保存接口</button>
+              <button class="ghost-button compact" id="testApiBtn" type="button">检查配置</button>
+            </div>
+            <div class="settings-actions">
+              <button class="ghost-button compact" id="pingApiBtn" type="button">测试连通</button>
+              <button class="ghost-button compact" id="fetchModelsBtn" type="button">拉取模型</button>
+            </div>
+            <button class="ghost-button compact full-button" id="presetSiliconFlowBtn" type="button">恢复硅基流动预设</button>
+            <p class="model-status" id="modelStatus">模型列表尚未拉取。</p>
+            <div class="model-list-panel" id="modelListPanel">
+              <strong>上游模型列表</strong>
+              <div id="modelListContent">尚未拉取。</div>
+            </div>
+            <p class="settings-hint">原型阶段配置保存在 localStorage；正式上线建议走后端代理和密钥加密。</p>
+          </div>
+        </section>
+
+        <datalist id="vlmModelOptions"></datalist>
+        <datalist id="coverModelOptions"></datalist>
+        <datalist id="imageModelOptions"></datalist>
+        <datalist id="faceModelOptions"></datalist>
+
+        <div class="sidebar-note">
+          <span class="dot"></span>
+          <p>模型列表尚未拉取。</p>
+        </div>
+        <div class="sidebar-resizer" id="sidebarResizer" title="拖拽调整侧栏宽度"></div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="project-id">项目 157</p>
+            <h1>AI 自动化角色图生成工作台</h1>
+          </div>
+          <div class="top-actions">
+            <button class="ghost-button" id="resetBtn">重置选择</button>
+            <button class="primary-button" id="exportBtn">导出确认清单</button>
+          </div>
+        </header>
+
+        <section class="hero-panel" id="parse">
+          <div class="upload-card">
+            <div class="upload-icon">DOC</div>
+            <div>
+              <h2>上传并解析角色图需求文档</h2>
+              <p>视觉大语言模型通读 DOCX/PDF，忽略批注，将内容拆分为封面、R7、SR/SSR 三段。</p>
+            </div>
+            <button class="primary-button compact" id="analyzeBtn">选择文档并解析</button>
+            <input id="fileInput" type="file" accept=".docx,.txt,.md,.pdf" hidden />
+          </div>
+
+          <div class="file-status" id="fileStatus">
+            可将桌面上的 DOCX 文件直接拖拽到上方上传区。当前前端已支持 DOCX/TXT 文本抽取；PDF 建议后续接后端或转图片解析。
+          </div>
+
+          <div class="empty-state" id="analysisEmpty">
+            <strong>等待文档解析</strong>
+            <p>解析完成后，这里会自动填充封面图部分、R7 角色分级、SR/SSR 部分的结构化内容。</p>
+          </div>
+
+          <div class="analysis-grid parsed-only" id="analysisGrid"></div>
+
+          <div class="parse-result parsed-only" id="parseResult">
+            <div class="section-head">
+              <div>
+                <p class="project-id">结构化输出</p>
+                <h2>文档解析 JSON</h2>
+              </div>
+              <button class="ghost-button compact" id="copyJsonBtn" type="button">复制 JSON</button>
+            </div>
+            <pre id="parseJsonOutput"></pre>
+          </div>
+        </section>
+
+        <section class="split-section" id="cover">
+          <div class="section-head">
+            <div>
+              <p class="project-id">封面定脸</p>
+              <h2>封面图候选</h2>
+            </div>
+            <div class="segmented">
+              <button class="active" id="coverGenerateBtn" type="button">API 生成</button>
+              <button id="coverUploadBtn" type="button">用户上传</button>
+            </div>
+          </div>
+
+          <div class="empty-state" id="coverEmpty">
+            <strong>解析后生成封面候选</strong>
+            <p>封面反推提示词、负面提示词和 4 张封面候选图会在文档解析后出现。</p>
+          </div>
+
+          <div class="parsed-only" id="coverContent">
+            <div class="prompt-panel" id="promptPanel"></div>
+            <div class="cover-upload-zone" id="coverDropZone">
+              <strong>拖拽或上传封面图</strong>
+              <span>上传后会插入到 4 张 API 候选右侧，也可直接选择作为封面参图。</span>
+              <input id="coverUploadInput" type="file" accept="image/*" multiple hidden />
+            </div>
+            <div class="candidate-grid" id="coverGrid"></div>
+          </div>
+        </section>
+
+        <section class="split-section" id="r7">
+          <div class="section-head">
+            <div>
+              <p class="project-id">R7 批量生成</p>
+              <h2 id="rSectionTitle">封面参图 + R 场景提示词</h2>
+            </div>
+            <button class="ghost-button" id="batchRBtn">批量生成 R 场景</button>
+          </div>
+
+          <div class="empty-state" id="r7Empty">
+            <strong>等待 R7 场景解析</strong>
+            <p>解析后会自动填充七个场景的场景、动作、服装、表情等文字，再生成每场景 4 张候选。</p>
+          </div>
+
+          <div class="scene-list parsed-only" id="r7List"></div>
+        </section>
+
+        <section class="split-section" id="sr">
+          <div class="section-head">
+            <div>
+              <p class="project-id">SR/SSR 换脸</p>
+              <h2>垫图提示词 + 封面脸部风格</h2>
+            </div>
+            <button class="ghost-button">批量生成 SR/SSR</button>
+          </div>
+
+          <div class="empty-state" id="srEmpty">
+            <strong>等待 SR/SSR 垫图解析</strong>
+            <p>解析后会填充垫图要求、小字特殊修改点，并进入换脸/风格迁移候选生成。</p>
+          </div>
+
+          <div class="scene-list parsed-only" id="srList"></div>
+        </section>
+      </main>
+
+      <aside class="confirm-rail" id="confirm">
+        <div class="rail-head">
+          <p class="project-id">最终确认图</p>
+          <h2>确认栏</h2>
+        </div>
+        <div class="progress-card">
+          <div>
+            <strong id="progressText">0 / 11</strong>
+            <span>已选择</span>
+          </div>
+          <div class="progress-track"><span id="progressBar"></span></div>
+        </div>
+
+        <div class="confirm-group">
+          <h3>封面</h3>
+          <div class="confirm-slot" id="slot-cover">等待选择封面图</div>
+        </div>
+        <div class="confirm-group">
+              <h3>R 7</h3>
+              <div class="mini-slots" id="slot-r7"></div>
+            </div>
+            <div class="confirm-group">
+          <h3>SR</h3>
+          <div class="mini-slots" id="slot-sr"></div>
+        </div>
+        <div class="confirm-group">
+          <h3>SSR</h3>
+          <div class="mini-slots" id="slot-ssr"></div>
+        </div>
+
+        <div class="export-box">
+          <strong>输出内容</strong>
+          <p>原图未压缩包、确认清单 JSON、Prompt 与生成参数记录。</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="./app.js"></script>
+  </body>
+</html>
